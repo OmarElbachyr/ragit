@@ -216,23 +216,20 @@ def test_persists_config_results_and_stable_table(monkeypatch, tmp_path: Path) -
         "token-1024",
     ]
 
-    header = result.results_table.splitlines()[1]
-    expected = [
-        "nDCG@1",
-        "nDCG@5",
-        "nDCG@10",
-        "Recall@1",
-        "Recall@5",
-        "Recall@10",
-        "Success@1",
-        "Success@5",
-        "Success@10",
-        "RR@1",
-        "RR@5",
-        "RR@10",
+    family_header, cutoff_header = result.results_table.splitlines()[:2]
+    family_positions = [
+        family_header.index(metric)
+        for metric in ("nDCG", "Recall", "Success", "RR")
     ]
-    positions = [header.index(label) for label in expected]
-    assert positions == sorted(positions)
+    assert family_positions == sorted(family_positions)
+    assert cutoff_header.split(" | ")[0].strip() == "Experiment"
+    cutoff_groups = cutoff_header.split(" | ")[1:]
+    assert [group.split() for group in cutoff_groups] == [
+        ["@1", "@5", "@10"],
+        ["@1", "@5", "@10"],
+        ["@1", "@5", "@10"],
+        ["@1", "@5", "@10"],
+    ]
     assert table_path.read_text(encoding="utf-8") == result.results_table + "\n"
 
 
