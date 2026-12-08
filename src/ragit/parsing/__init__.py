@@ -21,6 +21,7 @@ from ragit.parsing.registry import (
     ParserRegistryError,
     get_parser,
     register_parser,
+    validate_same_output_format,
 )
 from ragit.parsing.storage import (
     configuration_hash,
@@ -56,4 +57,5 @@ __all__ = [
     "parsing_output_path",
     "register_parser",
     "save_parsing_result",
+    "validate_same_output_format",
 ]

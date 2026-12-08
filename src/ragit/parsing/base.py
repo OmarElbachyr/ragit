@@ -33,6 +33,9 @@ class BaseParser(ABC):
         "doc_language",
         "langauge",
     )
+    parse_duration_metadata_field: ClassVar[str] = (
+        "parser_duration_seconds"
+    )
 
     @classmethod
     def validate_config(cls, config: ParsingConfig) -> None:
@@ -120,4 +123,31 @@ class BaseParser(ABC):
                 metadata=shared_metadata.copy(),
             )
             for page in source_pages
+        ]
+
+    @classmethod
+    def annotate_parse_duration(
+        cls,
+        pages: Sequence[ParsedPage],
+        duration_seconds: float,
+    ) -> list[ParsedPage]:
+        """Attach one document-level parser duration to normalized pages.
+
+        Parser adapters may process a whole document at once, so this timing
+        describes the complete document operation rather than a per-page
+        duration. The orchestration layer calls this for every adapter.
+        """
+        if duration_seconds < 0:
+            raise ValueError("Parser duration must not be negative.")
+
+        return [
+            page.model_copy(
+                update={
+                    "metadata": {
+                        **page.metadata,
+                        cls.parse_duration_metadata_field: duration_seconds,
+                    }
+                }
+            )
+            for page in pages
         ]

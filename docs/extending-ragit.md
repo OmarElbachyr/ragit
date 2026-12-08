@@ -106,9 +106,25 @@ document reconstruction, normalized chunk creation, and page provenance.
   and `end_index` is excluded.
 - Import the module containing a custom chunker before running an experiment.
 
-Parsers have a separate advanced extension API: implement `BaseParser` and
-register it with `register_parser`. Parser extensions must return RAGit's
-normalized page models and preserve document/page provenance.
+## Custom parsers
+
+Parsers use a separate advanced extension API. Implement `BaseParser`, declare
+a stable `parser_name`, `supported_output_formats`, and `supported_options`,
+then register the class with `register_parser`. Custom adapters receive one
+document and its selected source pages and must return exactly one normalized
+`ParsedPage` for every supplied page while preserving document and page
+provenance.
+
+Call `super().validate_config(config)` before applying adapter-specific
+validation so unsupported formats and options are rejected consistently. The
+high-level parsing API validates the returned page set and automatically adds
+`parser_duration_seconds` to every page. That value describes the complete
+adapter invocation, not time spent on an individual page; custom adapters do
+not need to add it themselves.
+
+When a comparison requires parsers to produce compatible content, use
+`validate_same_output_format` on their `ParsingConfig` objects before running
+them.
 
 The extension API remains under active development and may change before the
 first stable release.

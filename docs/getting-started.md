@@ -49,6 +49,30 @@ RAGit creates canonical document and page records under
 `data/my_collection/pdfs/.ragit/`. To evaluate retrieval, also supply query and
 qrels files as described in [Dataset format](dataset-format.md).
 
+## Parse a collection
+
+Parse every page with one parser configuration:
+
+```python
+from ragit.parsing import ParsingConfig, parse_collection
+
+parsing_config = ParsingConfig(
+    parser_name="pymupdf4llm",
+    output_format="markdown",
+)
+
+parsing_result = parse_collection(
+    collection=collection,
+    config=parsing_config,
+)
+
+print(parsing_result.output_path)
+```
+
+Parsing output is cached under the collection's `.ragit/` directory. See
+[Parsing](parsing.md) for selecting documents or pages, overwriting cached
+records, parser options, and result metadata.
+
 ## Run an experiment
 
 ```python

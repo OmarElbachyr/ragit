@@ -66,6 +66,9 @@ different Docling processing paths. `describe_pictures` can be combined with
 `use_ocr`: OCR captures literal visual text, while picture descriptions add
 semantic visual context.
 
+Docling's `use_ocr` and `use_vlm` options are also mutually exclusive. The VLM
+pipeline replaces the standard PDF/OCR pipeline rather than augmenting it.
+
 ## Example configurations
 
 Basic local Markdown extraction:
@@ -120,6 +123,79 @@ config = ParsingConfig(
     options={"describe_pictures": True},
 )
 ```
+
+## Run parsing
+
+Use `parse_collection` to parse every document and page in an initialized
+collection:
+
+```python
+from ragit.parsing import ParsingConfig, parse_collection
+
+config = ParsingConfig(
+    parser_name="pymupdf4llm",
+    output_format="markdown",
+)
+
+result = parse_collection(
+    collection=collection,
+    config=config,
+)
+```
+
+Use `parse_document` to parse one document. The optional `page_ids` set limits
+the operation to selected pages:
+
+```python
+from ragit.parsing import parse_document
+
+result = parse_document(
+    collection=collection,
+    doc_id="report",
+    config=config,
+    page_ids={0, 1, 2},
+    overwrite=True,
+)
+```
+
+`page_ids` contains the globally unique page IDs from the collection's
+`corpus.jsonl`, not zero-based page numbers within the document. IDs that do
+not belong to the selected document are ignored, and parsing fails if none of
+the requested IDs belong to it. The returned `ParsingResult.pages` contains
+only the selected document pages, or only the matching requested pages when
+`page_ids` is supplied.
+
+Both functions persist results by parser configuration under
+`<pdfs_path>/.ragit/parsing/<parser_name>/<config_hash>/`. Their cache and
+overwrite behavior is:
+
+| Operation | `overwrite=False` | `overwrite=True` |
+| --- | --- | --- |
+| `parse_collection` | Reuse all cached page records, including `empty` and `failed`, and parse only missing pages. | Rebuild the complete artifact. |
+| `parse_document` | Reuse cached records for the selected pages and parse only missing pages. | Replace the selected document pages while preserving every other cached page. When `page_ids` is supplied, only those pages are replaced. |
+
+Set `overwrite=True` to retry failed pages or intentionally regenerate cached
+output. A different `ParsingConfig` receives a different configuration hash
+and therefore a separate artifact.
+
+## Results and metadata
+
+Both parsing functions return a `ParsingResult` containing the configuration,
+its hash, the artifact path, and normalized `ParsedPage` records. Each page has
+one of three states:
+
+| Status | `content` | Meaning |
+| --- | --- | --- |
+| `success` | Non-empty string | The parser produced usable content. |
+| `empty` | Empty string | The parser completed but the page contained no usable content. |
+| `failed` | `None` | Parsing failed; error details are stored in page metadata. |
+
+Built-in adapters include parser provenance and effective backend options in
+page metadata. Failed pages also include `error_type` and `error_message`.
+Every adapter invocation adds `parser_duration_seconds` to each page it
+produces. This value measures the complete document-level parser call and is
+repeated on all pages from that call; it is not a per-page duration and must
+not be summed across those pages.
 
 ## Custom parsers
 

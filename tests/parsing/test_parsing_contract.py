@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
+import ragit.parsing.registry as parser_registry
 from ragit.data.models import Document, Page
 from ragit.parsing import (
     BaseParser,
@@ -21,7 +22,6 @@ from ragit.parsing import (
     save_parsing_result,
     validate_same_output_format,
 )
-from ragit.parsing.registry import clear_registry
 
 
 class ExampleParser(BaseParser):
@@ -38,10 +38,8 @@ class ExampleParser(BaseParser):
 
 
 @pytest.fixture(autouse=True)
-def reset_registry() -> None:
-    clear_registry()
-    yield
-    clear_registry()
+def reset_registry(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(parser_registry, "_PARSERS", {})
 
 
 def test_valid_page_states() -> None:
@@ -79,6 +77,26 @@ def test_valid_page_states() -> None:
     assert successful.content == "Parsed text"
     assert empty.content == ""
     assert failed.content is None
+
+
+def test_parser_annotates_document_duration() -> None:
+    page = ParsedPage(
+        page_id=0,
+        doc_id="report",
+        page_number=0,
+        content="Parsed text",
+        content_format="text",
+        status=PageStatus.SUCCESS,
+        metadata={"parser_name": "example"},
+    )
+
+    annotated = ExampleParser.annotate_parse_duration([page], 1.25)
+
+    assert annotated[0].metadata == {
+        "parser_name": "example",
+        "parser_duration_seconds": 1.25,
+    }
+    assert page.metadata == {"parser_name": "example"}
 
 
 @pytest.mark.parametrize(

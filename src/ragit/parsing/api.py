@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from pathlib import Path
@@ -127,6 +128,7 @@ def parse_document(
     doc_id: str,
     config: ParsingConfig,
     overwrite: bool = False,
+    page_ids: set[int] | None = None,
 ) -> ParsingResult:
     """Parse one selected document from an initialized collection.
 
@@ -136,8 +138,9 @@ def parse_document(
     With ``overwrite=False``, existing records for the selected document are
     reused and only missing page IDs are parsed.
 
-    With ``overwrite=True``, all records for the selected document are
-    replaced while records belonging to other documents are preserved.
+    With ``overwrite=True``, records for the selected document pages are
+    replaced while all other records are preserved. ``page_ids`` optionally
+    limits parsing to specified pages of the selected document.
     """
     parser = _resolve_parser(config)
     pdfs_path = _resolve_pdfs_path(collection)
@@ -170,6 +173,17 @@ def parse_document(
             f"Document {doc_id!r} has no source pages."
         )
 
+    if page_ids is not None:
+        document_source_pages = [
+            page
+            for page in document_source_pages
+            if page.page_id in page_ids
+        ]
+        if not document_source_pages:
+            raise ParsingValidationError(
+                f"No requested pages belong to document {doc_id!r}."
+            )
+
     cached_pages_by_id = _load_cached_pages(
         pdfs_path=pdfs_path,
         config=config,
@@ -181,7 +195,7 @@ def parse_document(
         preserved_pages_by_id = {
             page_id: page
             for page_id, page in cached_pages_by_id.items()
-            if page.doc_id != doc_id
+            if page_id not in {page.page_id for page in document_source_pages}
         }
 
         pages_to_parse = document_source_pages
@@ -403,6 +417,8 @@ def _parse_with_adapter(
     config: ParsingConfig,
 ) -> list[ParsedPage]:
     """Invoke one low-level parser adapter and validate its output."""
+    started_at = time.perf_counter()
+
     try:
         parsed_pages = parser.parse_document(
             document=document,
@@ -418,6 +434,11 @@ def _parse_with_adapter(
             error_type=type(error).__name__,
             error_message=str(error),
         )
+
+    parsed_pages = parser.annotate_parse_duration(
+        pages=parsed_pages,
+        duration_seconds=time.perf_counter() - started_at,
+    )
 
     _validate_parser_output(
         source_pages=source_pages,

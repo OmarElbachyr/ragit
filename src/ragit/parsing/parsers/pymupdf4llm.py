@@ -24,7 +24,7 @@ _MARKDOWN_DEFAULTS: dict[str, Any] = {
     "footer": True,
     "force_text": True,
     "show_progress": True,
-    "ocr_dpi": 300,
+    "ocr_dpi": 400,
     "table_strategy": "lines_strict",
 }
 
