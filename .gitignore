@@ -12,4 +12,6 @@ site/
 
 **/.ragit/
 
-data.backup
+logs/
+data.backup/
+data/vidore-v3/

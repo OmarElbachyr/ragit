@@ -14,7 +14,7 @@ from huggingface_hub import snapshot_download
 from pypdf import PdfReader
 
 
-DATASET_ID = "vidore/vidore_v3_finance_en"
+DATASET_ID = "vidore/vidore_v3_computer_science"
 OUTPUT_DIR = Path("data") / DATASET_ID.rsplit("/", 1)[-1]
 OVERWRITE = True
 

@@ -26,18 +26,18 @@ collection = initialize_collection(
 
 parsing = ParsingConfig(
     parser_name="pymupdf4llm",
-    output_format="text",
+    output_format="markdown",
     options={"use_ocr": True},
 )
 indexing = IndexingConfig(
     index_type="dense",
-    model_name="lightonai/mDenseOn",
-    options={"batch_size": 16, "show_progress_bar": True},
+    model_name="Qwen/Qwen3-Embedding-0.6B",
+    options={"batch_size": 64, "show_progress_bar": True},
 )
-retrieval = RetrievalConfig(top_k=20, aggregation="max")
+retrieval = RetrievalConfig(top_k=100, aggregation="max")
 evaluation = EvaluationConfig(
     metrics=["nDCG", "Recall", "Success", "RR"],
-    k=[1, 5, 10],
+    k=[10],
 )
 
 experiments = {
